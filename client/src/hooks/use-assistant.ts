@@ -7,28 +7,41 @@ interface AssistantResponse {
   rationale: string;
 }
 
-const SYSTEM_PROMPT = `You are a medical AI assistant for a continuous vitals monitoring dashboard.
-When provided with an anomaly, respond ONLY with a JSON object containing:
-- action: A concise, direct instruction for the patient (e.g., "Take 5 deep breaths", "Administer 10mg Beta-blocker").
-- durationMins: Estimated time in minutes for the intervention to show effect.
-- rationale: A 1-sentence explanation of why this action helps.`;
+const SYSTEM_PROMPT = `You are a clinical decision-support AI for a real-time vitals monitoring dashboard.
+Given an anomaly type and current vitals context, respond ONLY with a valid JSON object — no markdown, no preamble.
+The JSON must have exactly these fields:
+- action: A concise, direct clinical instruction (max 12 words).
+- durationMins: Integer. Estimated minutes for the intervention to show measurable effect.
+- rationale: One sentence explaining the physiological mechanism behind the action.
+
+Be specific to the anomaly type. Do not give generic responses.`;
 
 const MOCK_RESPONSES: Record<string, AssistantResponse> = {
   SpO2_Drop: {
-    action: "Initiate guided deep breathing exercises.",
+    action: "Initiate guided deep breathing — 4s inhale, 6s exhale.",
     durationMins: 5,
-    rationale: "Deep breathing expands alveoli and increases oxygen saturation rapidly."
+    rationale: "Slow diaphragmatic breathing recruits collapsed alveoli and rapidly improves peripheral oxygen saturation."
   },
   Tachycardia_Fever: {
-    action: "Administer antipyretic and hydrate immediately.",
+    action: "Administer antipyretic, initiate cooling measures, and hydrate.",
     durationMins: 30,
-    rationale: "Reducing core temperature will naturally lower the compensatory elevated heart rate."
+    rationale: "Reducing core temperature removes the febrile drive for compensatory tachycardia, normalising heart rate."
   },
   Hypertension: {
-    action: "Assume semi-Fowler's position and rest.",
+    action: "Rest in semi-Fowler's position, avoid exertion, monitor every 5 min.",
     durationMins: 15,
-    rationale: "Reducing physical exertion and positional stress decreases systemic vascular resistance."
-  }
+    rationale: "Postural offloading reduces venous return and cardiac preload, lowering systemic vascular resistance."
+  },
+  Hypotension: {
+    action: "Elevate legs 15–30°, initiate IV or oral fluid bolus immediately.",
+    durationMins: 10,
+    rationale: "Passive leg raise increases venous return and cardiac output, reversing hypoperfusion within minutes."
+  },
+  AFib: {
+    action: "Initiate vagal manoeuvre — Valsalva or carotid sinus massage.",
+    durationMins: 3,
+    rationale: "Vagal stimulation increases parasympathetic tone, slowing AV node conduction and potentially restoring sinus rhythm."
+  },
 };
 
 export function useOllamaAssistant() {
@@ -37,37 +50,43 @@ export function useOllamaAssistant() {
 
   const requestInference = useCallback(async (anomalyType: AnomalyType, contextStr: string) => {
     if (!anomalyType) return;
-    
+
     setIsInferring(true);
     setResponse(null);
 
     try {
-      // Attempt local Ollama inference
       const res = await fetch("http://localhost:11434/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "medgemma-4b", // As requested by user
-          prompt: `ANOMALY DETECTED: ${anomalyType}. CONTEXT: ${contextStr}`,
+          model: "qwen3:1.7b",
+          prompt: `ANOMALY: ${anomalyType}\nVITALS: ${contextStr}\nRespond with JSON only.`,
           system: SYSTEM_PROMPT,
           stream: false,
-          format: "json"
+          format: "json",
+          options: {
+            temperature: 0.2,      // Lower = more deterministic, clinically accurate
+            num_predict: 200,       // Enough for the JSON, not more — keeps it fast
+          }
         }),
       });
 
       if (!res.ok) throw new Error("Ollama unavailable");
-      
+
       const data = await res.json();
-      const parsed = JSON.parse(data.response) as AssistantResponse;
+      // Strip any accidental markdown fences before parsing
+      const clean = data.response.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(clean) as AssistantResponse;
       setResponse(parsed);
-      
+
     } catch (err) {
-      console.warn("Local AI inference failed, utilizing fallback neural pathways.", err);
-      // Simulate network delay for effect
+      console.warn("Local AI unavailable, using fallback response.", err);
       setTimeout(() => {
-        setResponse(MOCK_RESPONSES[anomalyType as keyof typeof MOCK_RESPONSES] || MOCK_RESPONSES.SpO2_Drop);
+        setResponse(
+          MOCK_RESPONSES[anomalyType as keyof typeof MOCK_RESPONSES] ?? MOCK_RESPONSES.SpO2_Drop
+        );
         setIsInferring(false);
-      }, 1500);
+      }, 800);
       return;
     }
 
@@ -76,10 +95,5 @@ export function useOllamaAssistant() {
 
   const clearResponse = useCallback(() => setResponse(null), []);
 
-  return {
-    isInferring,
-    response,
-    requestInference,
-    clearResponse
-  };
+  return { isInferring, response, requestInference, clearResponse };
 }

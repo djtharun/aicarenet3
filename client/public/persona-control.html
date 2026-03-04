@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Patient Simulator · Control Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #080c10;
+    --surface:  #0e1318;
+    --border:   #1c2530;
+    --text:     #c8d8e8;
+    --dim:      #4a6070;
+    --mono:     'Space Mono', monospace;
+    --sans:     'Syne', sans-serif;
+
+    --c-healthy:      #34d399;
+    --c-hypertension: #fb923c;
+    --c-afib:         #fbbf24;
+    --c-heart_attack: #f87171;
+    --c-burnout:      #a78bfa;
+    --c-dehydration:  #38bdf8;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* scanline texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.06) 2px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* ── Header ── */
+  .header { display: flex; flex-direction: column; gap: 6px; }
+  .header-row { display: flex; align-items: center; gap: 12px; }
+  .header-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+  .pill-live {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: rgba(52,211,153,0.1);
+    border: 1px solid rgba(52,211,153,0.3);
+    color: var(--c-healthy);
+    animation: pulse-live 2s ease-in-out infinite;
+  }
+  @keyframes pulse-live {
+    0%,100% { opacity:1; } 50% { opacity:0.5; }
+  }
+  .header-sub {
+    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+  }
+
+  /* ── Server status bar ── */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--dim);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .status-dot.ok   { background: var(--c-healthy); box-shadow: 0 0 6px var(--c-healthy); }
+  .status-dot.err  { background: var(--c-heart_attack); }
+  .status-dot.wait { background: var(--c-afib); animation: pulse-live 1s infinite; }
+  .status-label { flex: 1; }
+  .status-url { color: #3a5060; }
+
+  /* ── Persona grid ── */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .persona-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .persona-card {
+    position: relative;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px 11px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.2s, background 0.2s;
+    overflow: hidden;
+    text-align: left;
+  }
+  .persona-card:hover { transform: translateY(-2px); }
+  .persona-card.active {
+    transform: translateY(-2px);
+  }
+  .persona-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(circle at 50% 0%, var(--accent-color, #fff) 0%, transparent 70%);
+  }
+  .persona-card.active::after { opacity: 0.06; }
+
+  .card-icon { font-size: 20px; margin-bottom: 7px; display: block; }
+  .card-name {
+    font-weight: 700;
+    font-size: 12px;
+    color: #ddd;
+    transition: color 0.2s;
+  }
+  .persona-card.active .card-name { color: var(--accent-color, #fff); }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .card-tag {
+    font-family: var(--mono);
+    font-size: 8px;
+    padding: 2px 6px;
+    border-radius: 100px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    color: #3a5060;
+  }
+
+  /* ── Active persona detail ── */
+  .detail-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    transition: border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .detail-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-color, #fff), transparent);
+    opacity: 0.3;
+  }
+  .detail-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .detail-body { flex: 1; }
+  .detail-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--accent-color, #fff);
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+  .detail-desc {
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.6;
+  }
+  .detail-status {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .detail-status-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 1.5px;
+    color: var(--dim);
+    margin-bottom: 4px;
+  }
+  .status-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 100px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+
+  /* ── Vitals grid ── */
+  .vitals-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .vital-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: border-color 0.3s;
+  }
+  .vital-card.warn  { border-color: rgba(251,191,36,0.3); }
+  .vital-card.danger{ border-color: rgba(248,113,113,0.4); }
+
+  .vital-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .vital-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .vital-unit { font-family: var(--mono); font-size: 9px; color: #2a3c4a; }
+
+  .vital-value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .vital-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  /* sparkline canvas */
+  .spark { flex-shrink: 0; }
+
+  .vital-bar-track {
+    height: 2px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .vital-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease, background 0.3s;
+  }
+
+  /* ── Timer ── */
+  .timer {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #1e3040;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  /* ── CLI block ── */
+  .cli-block {
+    background: #060a0d;
+    border: 1px solid #131d25;
+    border-radius: 8px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .cli-prompt { color: var(--c-healthy); flex-shrink: 0; }
+  .cli-cmd { color: #7ba8c0; flex: 1; word-break: break-all; }
+  .cli-copy {
+    flex-shrink: 0;
+    background: #0e1a22;
+    border: 1px solid #1c2e3a;
+    border-radius: 5px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cli-copy:hover { background: #162230; color: #7ba8c0; }
+  .cli-copy.copied { background: rgba(52,211,153,0.1); color: var(--c-healthy); border-color: rgba(52,211,153,0.3); }
+
+  /* ── API reference ── */
+  details { }
+  summary {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  summary::before {
+    content: '▶';
+    font-size: 8px;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary::-webkit-details-marker { display: none; }
+
+  .api-panel {
+    margin-top: 12px;
+    background: #060a0d;
+    border: 1px solid #131d25;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.8;
+  }
+  .api-panel code {
+    font-family: var(--mono);
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10px;
+    color: #7ba8c0;
+  }
+  .api-panel pre {
+    background: rgba(0,0,0,0.3);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin: 8px 0 0;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #7ba8c0;
+    line-height: 1.7;
+  }
+
+  /* fade-in on switch */
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .anim-in { animation: fade-in 0.3s ease forwards; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-row">
+      <span class="header-title">Patient Simulator</span>
+      <span class="pill-live">● LIVE</span>
+    </div>
+    <div class="header-sub">Standalone control panel · talks to your Express backend</div>
+  </header>
+
+  <!-- Server status -->
+  <div class="status-bar">
+    <div class="status-dot wait" id="statusDot"></div>
+    <span class="status-label" id="statusLabel">Connecting to backend…</span>
+    <span class="status-url" id="statusUrl"></span>
+  </div>
+
+  <!-- Persona selector -->
+  <section>
+    <div class="section-label">Select Persona</div>
+    <div class="persona-grid" id="personaGrid"></div>
+  </section>
+
+  <!-- Active detail -->
+  <div class="detail-card" id="detailCard">
+    <div class="detail-icon" id="detailIcon"></div>
+    <div class="detail-body">
+      <div class="detail-name" id="detailName"></div>
+      <div class="detail-desc" id="detailDesc"></div>
+    </div>
+    <div class="detail-status">
+      <div class="detail-status-label">STATUS</div>
+      <div class="status-badge" id="statusBadge"></div>
+    </div>
+  </div>
+
+  <!-- Vitals -->
+  <div class="vitals-grid" id="vitalsGrid"></div>
+
+  <!-- Timer -->
+  <div class="timer" id="timer">t+00:00 · 1 Hz · persona=—</div>
+
+  <!-- CLI -->
+  <section>
+    <div class="section-label">Run Standalone</div>
+    <div class="cli-block">
+      <span class="cli-prompt">$</span>
+      <span class="cli-cmd" id="cliCmd"></span>
+      <button class="cli-copy" id="cliCopy" onclick="copyCli()">Copy</button>
+    </div>
+  </section>
+
+  <!-- API ref -->
+  <details>
+    <summary>API reference</summary>
+    <div class="api-panel" id="apiPanel"></div>
+  </details>
+
+</div>
+
+<script>
+// ─── Config ───────────────────────────────────────────────────────────────────
+const BACKEND = 'http://localhost:5000'; // ← change if your server runs on a different port
+
+const PERSONAS = {
+  healthy:      { label:'Healthy',       icon:'♥',  color:'#34d399', desc:'Normal baseline vitals with gentle circadian rhythm and Gaussian noise.',                      tags:['Baseline','Circadian'],     base:{ hr:70,  bpSys:118, bpDia:76, temp:36.6, spo2:98.5 } },
+  hypertension: { label:'Hypertension',  icon:'⬆',  color:'#fb923c', desc:'Chronic elevated BP (140/90+) with minor HR fluctuations throughout the day.',               tags:['High BP','Chronic'],         base:{ hr:74,  bpSys:148, bpDia:94, temp:36.7, spo2:97.8 } },
+  afib:         { label:'A-Fib',         icon:'⚡', color:'#fbbf24', desc:'Highly irregular HR (30–200 bpm) with intermittent SpO₂ dips to 88–93%.',                   tags:['Irregular HR','SpO₂ Dips'], base:{ hr:78,  bpSys:120, bpDia:78, temp:36.6, spo2:97.5 } },
+  heart_attack: { label:'Heart Attack',  icon:'🚨', color:'#f87171', desc:'3-phase: rising HR & BP → sharp BP and SpO₂ crash over 5 minutes.',                          tags:['Critical','Time-evolving'], base:{ hr:72,  bpSys:122, bpDia:80, temp:36.6, spo2:98   } },
+  burnout:      { label:'Burnout',       icon:'🌙', color:'#a78bfa', desc:'Elevated resting HR and slightly high BP during simulated night hours.',                      tags:['Night Pattern','Stress'],    base:{ hr:80,  bpSys:128, bpDia:83, temp:36.65,spo2:97.9 } },
+  dehydration:  { label:'Dehydration',   icon:'💧', color:'#38bdf8', desc:'Slow upward trend in Temp & HR; slow downward trend in systolic BP over time.',              tags:['Trending','Time-evolving'], base:{ hr:70,  bpSys:118, bpDia:76, temp:36.5, spo2:98.2 } },
+};
+
+const VITALS_CFG = [
+  { key:'hr',    label:'Heart Rate', unit:'bpm', min:40,  max:200, warnHi:100, dangerHi:120, dec:0 },
+  { key:'bpSys', label:'BP Sys',     unit:'mmHg',min:80,  max:200, warnHi:140, dangerHi:160, dec:0 },
+  { key:'temp',  label:'Temp',       unit:'°C',  min:35,  max:40,  warnHi:37.5,dangerHi:38,  dec:1 },
+  { key:'spo2',  label:'SpO₂',       unit:'%',   min:70,  max:100, warnLo:95,  dangerLo:92,  dec:1 },
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let persona    = 'healthy';
+let t          = 0;
+let history    = { hr:[], bpSys:[], temp:[], spo2:[] };
+let serverOk   = false;
+let switching  = false;
+let vitals     = { hr:70, bpSys:118, bpDia:76, temp:36.6, spo2:98.5 };
+
+// ─── Simulation (mirrors patient_simulator.py logic) ─────────────────────────
+function noise(scale) { return (Math.random() - 0.5) * 2 * scale; }
+function simulateVitals(p, t) {
+  const b = PERSONAS[p].base;
+  const circ = Math.sin((2 * Math.PI * t) / 60) * 0.5;
+  switch (p) {
+    case 'healthy':
+      return { hr: b.hr + circ*5 + noise(2), bpSys: b.bpSys + circ*3 + noise(2), bpDia: b.bpDia + circ*2 + noise(1.5), temp: b.temp + noise(0.05), spo2: Math.min(100, b.spo2 + noise(0.2)) };
+    case 'hypertension':
+      return { hr: b.hr + circ*4 + noise(2.5), bpSys: b.bpSys + circ*4 + noise(3), bpDia: b.bpDia + circ*2 + noise(2), temp: b.temp + noise(0.05), spo2: Math.min(100, b.spo2 + noise(0.2)) };
+    case 'afib': {
+      const rr = 0.4 + Math.random() * 1.1;
+      const hr = Math.min(180, Math.max(40, 60/rr + noise(6)));
+      const dip = Math.random() > 0.85;
+      return { hr, bpSys: b.bpSys + noise(4), bpDia: b.bpDia + noise(2.5), temp: b.temp + noise(0.05), spo2: dip ? 88 + Math.random()*5 : Math.min(100, b.spo2 + noise(0.5)) };
+    }
+    case 'heart_attack': {
+      const ph = t % 60;
+      const rise = Math.min(ph / 30, 1);
+      const crash = ph > 30 ? (ph - 30) / 30 : 0;
+      return { hr: b.hr + rise*30 + crash*20 + noise(3), bpSys: b.bpSys + rise*25 - crash*60 + noise(4), bpDia: b.bpDia + rise*12 - crash*30 + noise(2.5), temp: b.temp + rise*0.3 - crash*0.5 + noise(0.06), spo2: Math.max(70, b.spo2 - crash*10 + noise(0.5)) };
+    }
+    case 'burnout':
+      return { hr: b.hr + 8 + circ*6 + noise(3), bpSys: b.bpSys + 4 + circ*4 + noise(3.5), bpDia: b.bpDia + 2 + circ*2 + noise(2), temp: b.temp + noise(0.05), spo2: Math.min(100, b.spo2 + noise(0.3)) };
+    case 'dehydration': {
+      const h = t / 60;
+      return { hr: b.hr + h*5 + noise(2.5), bpSys: b.bpSys - h*10 + noise(3), bpDia: b.bpDia - h*4 + noise(2), temp: b.temp + h*0.3 + noise(0.07), spo2: Math.min(100, b.spo2 - h*0.5 + noise(0.3)) };
+    }
+  }
+}
+
+function deriveStatus(v) {
+  if (v.spo2 < 92 || v.hr > 120 || v.temp > 38) return 'Action Required';
+  if (v.spo2 < 95 || v.hr > 100 || v.temp > 37.5 || v.bpSys > 140) return 'Observation';
+  return 'Optimal';
+}
+
+// ─── Backend comms ────────────────────────────────────────────────────────────
+async function checkServer() {
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusLabel');
+  const url = document.getElementById('statusUrl');
+  url.textContent = BACKEND;
+  try {
+    const r = await fetch(`${BACKEND}/api/simulator/persona`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      const j = await r.json();
+      persona = j.persona || persona;
+      dot.className = 'status-dot ok';
+      lbl.textContent = `Connected · active persona: ${PERSONAS[persona]?.label || persona}`;
+      serverOk = true;
+      renderPersonaGrid();
+      renderDetail();
+    } else throw new Error();
+  } catch {
+    dot.className = 'status-dot err';
+    lbl.textContent = 'Backend unreachable — running in local preview mode';
+    serverOk = false;
+  }
+}
+
+async function postPersona(p) {
+  if (!serverOk) return;
+  try {
+    await fetch(`${BACKEND}/api/simulator/persona`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ persona: p }),
+    });
+    document.getElementById('statusLabel').textContent = `Connected · switched to ${PERSONAS[p].label}`;
+  } catch {
+    document.getElementById('statusLabel').textContent = 'POST failed — check CORS / server';
+    document.getElementById('statusDot').className = 'status-dot err';
+  }
+}
+
+// ─── Rendering ────────────────────────────────────────────────────────────────
+function renderPersonaGrid() {
+  const grid = document.getElementById('personaGrid');
+  grid.innerHTML = '';
+  for (const [key, meta] of Object.entries(PERSONAS)) {
+    const card = document.createElement('button');
+    card.className = 'persona-card' + (key === persona ? ' active' : '');
+    card.style.setProperty('--accent-color', meta.color);
+    card.style.borderColor = key === persona ? meta.color + '70' : '';
+    card.style.background  = key === persona
+      ? `linear-gradient(135deg, ${meta.color}12, ${meta.color}05)`
+      : '';
+    card.innerHTML = `
+      <span class="card-icon">${meta.icon}</span>
+      <div class="card-name">${meta.label}</div>
+      <div class="card-tags">${meta.tags.map(t => `<span class="card-tag">${t}</span>`).join('')}</div>
+    `;
+    card.onclick = () => switchPersona(key);
+    grid.appendChild(card);
+  }
+}
+
+function renderDetail() {
+  const meta = PERSONAS[persona];
+  const v    = vitals;
+  const st   = deriveStatus(v);
+  const stColor = st === 'Action Required' ? '#f87171' : st === 'Observation' ? '#fbbf24' : '#34d399';
+
+  document.getElementById('detailCard').style.setProperty('--accent-color', meta.color);
+  document.getElementById('detailCard').style.borderColor = meta.color + '30';
+  document.getElementById('detailIcon').textContent = meta.icon;
+  document.getElementById('detailName').textContent = meta.label;
+  document.getElementById('detailDesc').textContent = meta.desc;
+
+  const badge = document.getElementById('statusBadge');
+  badge.textContent = st;
+  badge.style.color       = stColor;
+  badge.style.borderColor = stColor + '60';
+  badge.style.background  = stColor + '15';
+}
+
+function renderVitals() {
+  const grid = document.getElementById('vitalsGrid');
+  const meta = PERSONAS[persona];
+  grid.innerHTML = '';
+
+  for (const cfg of VITALS_CFG) {
+    const val = vitals[cfg.key] ?? 0;
+    const hist = history[cfg.key] ?? [];
+
+    const isDanger = cfg.dangerHi ? val >= cfg.dangerHi : (cfg.dangerLo ? val <= cfg.dangerLo : false);
+    const isWarn   = !isDanger && (cfg.warnHi ? val >= cfg.warnHi : (cfg.warnLo ? val <= cfg.warnLo : false));
+    const barColor = isDanger ? '#f87171' : isWarn ? '#fbbf24' : meta.color;
+    const pct = Math.max(0, Math.min(1, (val - cfg.min) / (cfg.max - cfg.min)));
+
+    const card = document.createElement('div');
+    card.className = 'vital-card' + (isDanger ? ' danger' : isWarn ? ' warn' : '');
+
+    const canvasId = `spark-${cfg.key}`;
+    card.innerHTML = `
+      <div class="vital-header">
+        <span class="vital-label">${cfg.label}</span>
+        <span class="vital-unit">${cfg.unit}</span>
+      </div>
+      <div class="vital-value-row">
+        <span class="vital-value" style="color:${barColor}">${val.toFixed(cfg.dec)}</span>
+        <canvas class="spark" id="${canvasId}" width="110" height="30"></canvas>
+      </div>
+      <div class="vital-bar-track">
+        <div class="vital-bar-fill" style="width:${pct*100}%;background:${barColor}"></div>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    // draw sparkline
+    requestAnimationFrame(() => {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const pts = hist.slice(-40);
+      if (pts.length < 2) return;
+      const range = cfg.max - cfg.min || 1;
+      ctx.beginPath();
+      ctx.strokeStyle = barColor;
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.75;
+      pts.forEach((p, i) => {
+        const x = (i / (pts.length - 1)) * w;
+        const y = h - ((p - cfg.min) / range) * h;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    });
+  }
+}
+
+function renderTimer() {
+  const mm = String(Math.floor(t / 60)).padStart(2, '0');
+  const ss = String(t % 60).padStart(2, '0');
+  document.getElementById('timer').textContent =
+    `t+${mm}:${ss} · 1 Hz · persona=${persona}` + (!serverOk ? ' · local preview' : '');
+}
+
+function renderCli() {
+  document.getElementById('cliCmd').textContent =
+    `python patient_simulator.py --persona ${persona} --duration 300 --pretty`;
+}
+
+function renderApiPanel() {
+  document.getElementById('apiPanel').innerHTML = `
+    <p>Your Express backend exposes these endpoints:</p>
+    <p style="margin-top:10px"><code>GET /api/simulator/persona</code><br>Returns <code>{"persona":"${persona}"}</code></p>
+    <p style="margin-top:10px"><code>POST /api/simulator/persona</code><br>Switches the running Python process.</p>
+    <pre>fetch('${BACKEND}/api/simulator/persona', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ persona: '${persona}' })
+})</pre>
+    <p style="margin-top:10px"><code>GET /api/vitals/stream</code><br>SSE stream — your app's <code>useLiveVitals()</code> reads this.</p>
+  `;
+}
+
+// ─── Persona switch ───────────────────────────────────────────────────────────
+function switchPersona(p) {
+  if (p === persona || switching) return;
+  switching = true;
+  persona = p;
+  t = 0;
+  history = { hr:[], bpSys:[], temp:[], spo2:[] };
+  postPersona(p);
+  renderPersonaGrid();
+  renderDetail();
+  renderCli();
+  renderApiPanel();
+
+  // brief flash
+  const detail = document.getElementById('detailCard');
+  detail.style.opacity = '0.3';
+  setTimeout(() => {
+    detail.style.opacity = '1';
+    detail.classList.add('anim-in');
+    setTimeout(() => { detail.classList.remove('anim-in'); switching = false; }, 300);
+  }, 200);
+}
+
+// ─── CLI copy ─────────────────────────────────────────────────────────────────
+function copyCli() {
+  const cmd = document.getElementById('cliCmd').textContent;
+  navigator.clipboard.writeText(cmd).then(() => {
+    const btn = document.getElementById('cliCopy');
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+// ─── Main tick ────────────────────────────────────────────────────────────────
+function tick() {
+  vitals = simulateVitals(persona, t);
+  for (const cfg of VITALS_CFG) {
+    history[cfg.key] = [...(history[cfg.key] || []).slice(-60), vitals[cfg.key]];
+  }
+  renderDetail();
+  renderVitals();
+  renderTimer();
+  t += 1;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(async () => {
+  renderPersonaGrid();
+  renderDetail();
+  renderVitals();
+  renderCli();
+  renderApiPanel();
+  await checkServer();
+  setInterval(tick, 1000);
+  // re-check server every 10s
+  setInterval(checkServer, 10000);
+})();
+</script>
+</body>
+</html>

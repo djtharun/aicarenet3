@@ -8,15 +8,13 @@ import {
   CartesianGrid, 
   Tooltip, 
   ReferenceArea,
-  Area
 } from "recharts";
 import { format } from "date-fns";
-import type { Vital } from "@shared/schema";
-import type { AnomalyType } from "@/hooks/use-vitals";
+import type { LiveVital, AnomalyType } from "@/hooks/use-vitals";
 
 interface TimelineGraphProps {
-  data: Vital[];
-  anomaly: { type: AnomalyType; vital: Vital } | null;
+  data: LiveVital[];
+  anomaly: { type: AnomalyType; vital: LiveVital } | null;
 }
 
 export function TimelineGraph({ data, anomaly }: TimelineGraphProps) {
@@ -88,7 +86,8 @@ export function TimelineGraph({ data, anomaly }: TimelineGraphProps) {
       </div>
       
       <div className="w-full h-full mt-4">
-        <ResponsiveContainer width="100%" height="100%">
+        {/* key on persona forces recharts to remount on persona switch, clearing stale data */}
+        <ResponsiveContainer width="100%" height="100%" key={data[0]?.persona ?? "none"}>
           <ComposedChart data={chartData} margin={{ top: 20, right: 0, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
             <XAxis 
