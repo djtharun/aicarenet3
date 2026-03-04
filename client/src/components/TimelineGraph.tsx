@@ -28,20 +28,25 @@ export function TimelineGraph({ data, anomaly }: TimelineGraphProps) {
     const hrTrend = last10.length > 1 ? (last10[last10.length - 1].hr - last10[0].hr) / 10 : 0;
     const spo2Trend = last10.length > 1 ? (last10[last10.length - 1].spo2 - last10[0].spo2) / 10 : 0;
 
-    const baseData = data.map(d => ({
-      ...d,
-      timeLabel: format(new Date(d.timestamp), 'HH:mm:ss'),
-      actualHr: d.hr,
-      actualSpo2: d.spo2,
-      predictedHr: null,
-      predictedSpo2: null,
-      isPrediction: false
-    }));
+    const baseData = data.map(d => {
+      const ts = d.timestamp instanceof Date ? d.timestamp : new Date(d.timestamp);
+      const timeLabel = isNaN(ts.getTime()) ? '--:--:--' : format(ts, 'HH:mm:ss');
+      return {
+        ...d,
+        timeLabel,
+        actualHr: d.hr,
+        actualSpo2: d.spo2,
+        predictedHr: null,
+        predictedSpo2: null,
+        isPrediction: false
+      };
+    });
 
     // Add 15 minutes of predicted future data (simulated 1 data point per min)
     const lastPoint = baseData[baseData.length - 1];
     const predictions = [];
-    const lastTime = new Date(lastPoint.timestamp).getTime();
+    const lastTs = lastPoint.timestamp instanceof Date ? lastPoint.timestamp : new Date(lastPoint.timestamp);
+    const lastTime = isNaN(lastTs.getTime()) ? Date.now() : lastTs.getTime();
     
     for (let i = 1; i <= 15; i++) {
       predictions.push({

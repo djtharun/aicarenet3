@@ -4,82 +4,276 @@
 @tailwind components;
 @tailwind utilities;
 
+/* LIGHT MODE */
+:root {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+
+  --opaque-button-border-intensity: -8;
+
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+
+  /* Cybernetic Dark Medical Theme - light mode is also dark-leaning for medical context */
+  --background: 220 50% 6%;
+  --foreground: 180 20% 90%;
+
+  --border: 180 50% 20%;
+
+  --card: 220 40% 8%;
+  --card-foreground: 180 20% 90%;
+  --card-border: 180 30% 18%;
+
+  --sidebar: 220 50% 5%;
+  --sidebar-foreground: 180 20% 90%;
+  --sidebar-border: 180 30% 15%;
+  --sidebar-primary: 180 100% 50%;
+  --sidebar-primary-foreground: 220 50% 4%;
+  --sidebar-accent: 280 100% 60%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 180 100% 50%;
+
+  --popover: 220 50% 5%;
+  --popover-foreground: 180 20% 90%;
+  --popover-border: 180 30% 18%;
+
+  --primary: 180 100% 50%;
+  --primary-foreground: 220 50% 4%;
+
+  --secondary: 220 30% 14%;
+  --secondary-foreground: 180 20% 90%;
+
+  --muted: 220 30% 12%;
+  --muted-foreground: 220 15% 60%;
+
+  --accent: 280 100% 60%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 100% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --input: 220 30% 12%;
+  --ring: 180 100% 50%;
+
+  --chart-1: 180 100% 50%;
+  --chart-2: 140 100% 50%;
+  --chart-3: 40 100% 50%;
+  --chart-4: 280 100% 60%;
+  --chart-5: 0 100% 50%;
+
+  --font-sans: 'Rajdhani', sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: 'Rajdhani', monospace;
+  --font-display: 'Orbitron', sans-serif;
+  --radius: .5rem;
+
+  --shadow-2xs: 0px 2px 0px 0px hsl(180 100% 50% / 0.05);
+  --shadow-xs: 0px 2px 0px 0px hsl(180 100% 50% / 0.05);
+  --shadow-sm: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 1px 2px -1px hsl(180 100% 50% / 0.05);
+  --shadow: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 1px 2px -1px hsl(180 100% 50% / 0.05);
+  --shadow-md: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 2px 4px -1px hsl(180 100% 50% / 0.05);
+  --shadow-lg: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 4px 6px -1px hsl(180 100% 50% / 0.05);
+  --shadow-xl: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 8px 10px -1px hsl(180 100% 50% / 0.05);
+  --shadow-2xl: 0px 2px 4px 0px hsl(180 100% 50% / 0.05);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+
+  --sidebar-primary-border: hsl(var(--sidebar-primary));
+  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --sidebar-accent-border: hsl(var(--sidebar-accent));
+  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --primary-border: hsl(var(--primary));
+  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --secondary-border: hsl(var(--secondary));
+  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --muted-border: hsl(var(--muted));
+  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --accent-border: hsl(var(--accent));
+  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  --destructive-border: hsl(var(--destructive));
+  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Status Colors for vitals */
+  --status-optimal: 140 100% 50%;
+  --status-observation: 40 100% 50%;
+  --status-action: 0 100% 50%;
+}
+
+.dark {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+
+  --opaque-button-border-intensity: 9;
+
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+
+  --background: 220 50% 4%;
+  --foreground: 180 20% 90%;
+
+  --border: 180 50% 18%;
+
+  --card: 220 40% 6%;
+  --card-foreground: 180 20% 90%;
+  --card-border: 180 30% 15%;
+
+  --sidebar: 220 50% 4%;
+  --sidebar-foreground: 180 20% 90%;
+  --sidebar-border: 180 30% 12%;
+  --sidebar-primary: 180 100% 50%;
+  --sidebar-primary-foreground: 220 50% 4%;
+  --sidebar-accent: 280 100% 60%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 180 100% 50%;
+
+  --popover: 220 50% 4%;
+  --popover-foreground: 180 20% 90%;
+  --popover-border: 180 30% 15%;
+
+  --primary: 180 100% 50%;
+  --primary-foreground: 220 50% 4%;
+
+  --secondary: 220 30% 10%;
+  --secondary-foreground: 180 20% 90%;
+
+  --muted: 220 30% 10%;
+  --muted-foreground: 220 15% 55%;
+
+  --accent: 280 100% 60%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 100% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --input: 220 30% 14%;
+  --ring: 180 100% 50%;
+
+  --chart-1: 180 100% 50%;
+  --chart-2: 140 100% 50%;
+  --chart-3: 40 100% 50%;
+  --chart-4: 280 100% 60%;
+  --chart-5: 0 100% 50%;
+
+  --shadow-2xs: 0px 2px 0px 0px hsl(180 100% 50% / 0.05);
+  --shadow-xs: 0px 2px 0px 0px hsl(180 100% 50% / 0.05);
+  --shadow-sm: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 1px 2px -1px hsl(180 100% 50% / 0.05);
+  --shadow: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 1px 2px -1px hsl(180 100% 50% / 0.05);
+  --shadow-md: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 2px 4px -1px hsl(180 100% 50% / 0.05);
+  --shadow-lg: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 4px 6px -1px hsl(180 100% 50% / 0.05);
+  --shadow-xl: 0px 2px 4px 0px hsl(180 100% 50% / 0.05), 0px 8px 10px -1px hsl(180 100% 50% / 0.05);
+  --shadow-2xl: 0px 2px 4px 0px hsl(180 100% 50% / 0.05);
+}
+
 @layer base {
-  :root {
-    --font-sans: 'Rajdhani', sans-serif;
-    --font-display: 'Orbitron', sans-serif;
-
-    /* Cybernetic Dark Medical Theme */
-    --background: 220 50% 4%;
-    --foreground: 180 20% 90%;
-    
-    --card: 220 40% 6%;
-    --card-foreground: 180 20% 90%;
-    
-    --popover: 220 50% 4%;
-    --popover-foreground: 180 20% 90%;
-    
-    --primary: 180 100% 50%; /* Neon Cyan */
-    --primary-foreground: 220 50% 4%;
-    
-    --secondary: 220 30% 12%;
-    --secondary-foreground: 180 20% 90%;
-    
-    --muted: 220 30% 12%;
-    --muted-foreground: 220 15% 60%;
-    
-    --accent: 280 100% 60%; /* Neon Purple */
-    --accent-foreground: 0 0% 100%;
-    
-    --destructive: 0 100% 50%; /* Neon Red */
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 180 50% 20%;
-    --input: 220 30% 12%;
-    --ring: 180 100% 50%;
-
-    --radius: 0.75rem;
-
-    /* Status Colors */
-    --status-optimal: 140 100% 50%; /* Neon Green */
-    --status-observation: 40 100% 50%; /* Neon Amber */
-    --status-action: 0 100% 50%; /* Neon Red */
+  * {
+    @apply border-border;
   }
 
   body {
-    @apply bg-background text-foreground antialiased overflow-x-hidden;
-    font-family: var(--font-sans);
-    background-image: 
+    @apply font-sans antialiased bg-background text-foreground overflow-x-hidden;
+    background-image:
       radial-gradient(circle at 50% 50%, rgba(0, 255, 255, 0.03) 0%, transparent 50%),
       linear-gradient(to bottom, rgba(255,255,255,0.01) 1px, transparent 1px),
       linear-gradient(to right, rgba(255,255,255,0.01) 1px, transparent 1px);
     background-size: 100vw 100vh, 40px 40px, 40px 40px;
     background-attachment: fixed;
   }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-    @apply tracking-wider uppercase;
-  }
 }
 
 @layer utilities {
+  /* Hide ugly search cancel button in Chrome */
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+
+  .no-default-hover-elevate {}
+  .no-default-active-elevate {}
+
+  .toggle-elevate::before,
+  .toggle-elevate-2::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    border-radius: inherit;
+    z-index: -1;
+  }
+
+  .toggle-elevate.toggle-elevated::before {
+    background-color: var(--elevate-2);
+  }
+
+  .border.toggle-elevate::before {
+    inset: -1px;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate),
+  .active-elevate:not(.no-default-active-elevate),
+  .hover-elevate-2:not(.no-default-hover-elevate),
+  .active-elevate-2:not(.no-default-active-elevate) {
+    position: relative;
+    z-index: 0;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate)::after,
+  .active-elevate:not(.no-default-active-elevate)::after,
+  .hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:not(.no-default-active-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    border-radius: inherit;
+    z-index: 999;
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
+    inset: -1px;
+  }
+
+  /* Health Dashboard Utilities */
   .glass-panel {
     @apply bg-card/40 backdrop-blur-xl border border-primary/20 shadow-[0_0_15px_rgba(0,255,255,0.05)];
   }
-  
+
   .text-glow-primary {
     text-shadow: 0 0 10px hsl(var(--primary) / 0.5);
   }
-  
+
   .text-glow-optimal {
     text-shadow: 0 0 10px hsl(var(--status-optimal) / 0.5);
   }
-  
+
   .text-glow-observation {
     text-shadow: 0 0 10px hsl(var(--status-observation) / 0.5);
   }
-  
+
   .text-glow-action {
     text-shadow: 0 0 10px hsl(var(--status-action) / 0.5);
   }
@@ -87,11 +281,11 @@
   .perspective-1000 {
     perspective: 1000px;
   }
-  
+
   .transform-style-3d {
     transform-style: preserve-3d;
   }
-  
+
   .backface-hidden {
     backface-visibility: hidden;
   }
@@ -99,21 +293,38 @@
   .rotate-y-180 {
     transform: rotateY(180deg);
   }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.3);
+    border-radius: 2px;
+  }
 }
 
-/* Custom biological pulse animation that can be scaled by inline style duration */
+/* Biological pulse animation synced to HR via --pulse-duration inline style */
 @keyframes bio-pulse {
   0% {
     transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(var(--current-glow), 0.7);
+    box-shadow: 0 0 0 0 rgba(0, 255, 255, 0.4);
   }
   50% {
-    transform: scale(1.02);
-    box-shadow: 0 0 0 20px rgba(var(--current-glow), 0);
+    transform: scale(1.03);
+    box-shadow: 0 0 0 20px rgba(0, 255, 255, 0);
   }
   100% {
     transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(var(--current-glow), 0);
+    box-shadow: 0 0 0 0 rgba(0, 255, 255, 0);
   }
 }
 
