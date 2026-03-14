@@ -1,6 +1,7 @@
 .env
-.local
-.agents
+.local/
+.agents/
+.replit
 node_modules
 dist
 .DS_Store
