@@ -1,4 +1,6 @@
 .env
+.local
+.agents
 node_modules
 dist
 .DS_Store
